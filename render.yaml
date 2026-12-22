@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# Review plans and charges before applying this Blueprint.
+services:
+  - type: web
+    name: cinegrapher-api
+    runtime: docker
+    rootDir: backend
+    plan: starter
+    healthCheckPath: /api/v1/health/
+    preDeployCommand: python manage.py migrate --noinput
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.production
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: MOVIE_PROVIDER
+        value: tmdb
+      - key: TMDB_READ_ACCESS_TOKEN
+        sync: false
+      - key: METER_MIN_VOTES
+        value: "5"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cinegrapher-db
+          property: connectionString
+  - type: cron
+    name: cinegrapher-cleanup
+    runtime: docker
+    rootDir: backend
+    plan: starter
+    schedule: "17 * * * *"
+    dockerCommand: sh -ec 'python manage.py expire_catalogue && python manage.py expire_sessions'
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cinegrapher-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: JWT_SIGNING_KEY
+        generateValue: true
+databases:
+  - name: cinegrapher-db
+    databaseName: cinegrapher
+    user: cinegrapher
+    postgresMajorVersion: "17"
+    plan: basic-256mb
+    ipAllowList: []

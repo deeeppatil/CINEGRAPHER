@@ -1,0 +1,61 @@
+.meter-shell {
+  margin-top: 40px;
+  background: linear-gradient(115deg, #1b1b21, #141519 70%);
+  border: 1px solid #ffffff19;
+  border-radius: 16px;
+  padding: clamp(18px, 2.5vw, 32px);
+}
+.meter-heading, .meter-heading h2, .meter-status, .meter-lock, .meter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.meter-heading, .meter-status { justify-content: space-between; }
+.meter-heading h2 { font-size: clamp(1rem, 1.8vw, 1.3rem); letter-spacing: -.025em; }
+.meter-heading svg { color: #ff805e; flex-shrink: 0; }
+.meter-heading > span { color: #c1c1cb; font-size: .91rem; white-space: nowrap; }
+.meter-heading small { color: #dddde6; margin-right: 10px; background: #ffffff12; padding: 3px 7px; border-radius: 4px; letter-spacing: .08em; text-transform: uppercase; font-size: .65rem; }
+.meter-body { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: 4%; margin: 24px 0 21px; }
+.meter-verdict { color: var(--vote-color, #faf8f5); font-size: clamp(1.6rem, 2.6vw, 2.65rem); font-weight: 760; letter-spacing: -.04em; line-height: 1.1; text-wrap: balance; }
+.meter-caption, .meter-status, .meter-share { font-size: .9rem; color: #bcbcc6; }
+.meter-caption { margin-top: 8px; }
+.meter-shell [data-choice="must_watch"] { --vote-color: #65dbac; }
+.meter-shell [data-choice="timepass"] { --vote-color: #f4c565; }
+.meter-shell [data-choice="skip"] { --vote-color: #ff807e; }
+.meter-strip { height: 12px; background: #ffffff0f; border-radius: 99px; overflow: hidden; display: flex; gap: 3px; margin-bottom: 15px; }
+.meter-strip > div { background: var(--vote-color); transition: flex-grow .3s; }
+.meter-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.meter-choices button {
+  display: grid; justify-items: center; align-content: center;
+  padding: 13px 4px; border-radius: 10px; border: 1px solid #ffffff20;
+  color: var(--vote-color); background: #ffffff03; gap: 5px;
+}
+.meter-choices button:disabled { opacity: 1; }
+.meter-choices button[aria-pressed=true], .meter-choices button:enabled:hover {
+  border-color: var(--vote-color);
+  background: color-mix(in srgb, var(--vote-color) 10%, transparent);
+}
+.meter-option { gap: 7px; font-weight: 680; }
+.meter-share { font-size: .84rem; font-variant-numeric: tabular-nums; }
+.meter-share strong, .meter-status strong { color: #f4f4f6; font-weight: 600; }
+.meter-status { border-top: 1px solid #ffffff14; padding-top: 17px; flex-wrap: wrap; }
+.meter-status a, .meter-status button { color: #ff906e; font-weight: 550; }
+.meter-status a:hover, .meter-status button:hover { text-decoration: underline; }
+.meter-lock svg { flex-shrink: 0; }
+@media (max-width: 850px) {
+  .meter-body { display: block; margin: 19px 0; }
+  .meter-breakdown { margin-top: 18px; }
+}
+@media (max-width: 590px) {
+  .meter-heading { flex-wrap: wrap; gap: 6px; }
+  .meter-heading > span { font-size: .8rem; }
+  .meter-strip { height: 9px; }
+  .meter-choices { grid-template-columns: 1fr; gap: 8px; }
+  .meter-choices button { display: flex; align-items: center; justify-content: space-between; padding: 12px; }
+  .meter-option { font-size: .91rem; }
+  .meter-share { font-size: .79rem; }
+  .meter-status, .meter-caption { font-size: .84rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter-strip > div { transition: none; }
+}

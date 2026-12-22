@@ -1,0 +1,51 @@
+{
+  "happy": {
+    "change_to": "excited",
+    "aim": "a little levity",
+    "genres": {"comedy": 5, "family": 4, "animation": 3, "music": 2, "romance": 1},
+    "reasons": {"road trip": "A road trip sets the scene for a little fun and adventure."},
+    "keywords": {"feel-good": 6, "friendship": 4, "road trip": 3, "wedding": 3, "dance": 2}
+  },
+  "sad": {
+    "change_to": "happy",
+    "aim": "a moment of catharsis",
+    "reasons": {"homecoming": "A homecoming story for when you’re feeling nostalgic."},
+    "genres": {"drama": 5, "romance": 2, "music": 1},
+    "keywords": {"grief": 6, "loss": 5, "heartbreak": 5, "loneliness": 4, "homecoming": 2}
+  },
+  "excited": {
+    "change_to": "relaxed",
+    "aim": "an adrenaline rush",
+    "reasons": {"chase": "A chase keeps the tension high and the story moving."},
+    "genres": {"action": 5, "adventure": 4, "thriller": 3, "science fiction": 2},
+    "keywords": {"chase": 5, "heist": 4, "race": 4, "survival": 3, "martial arts": 3}
+  },
+  "relaxed": {
+    "change_to": "excited",
+    "aim": "a slower evening",
+    "reasons": {"jazz": "A jazz story to wind down with.", "ocean": "An ocean setting for a change of pace.", "homecoming": "A story about coming home suits a quiet evening."},
+    "genres": {"music": 4, "family": 4, "animation": 3, "romance": 2, "comedy": 2},
+    "keywords": {"jazz": 5, "ocean": 4, "nature": 4, "small town": 3, "homecoming": 2}
+  },
+  "romantic": {
+    "change_to": "thoughtful",
+    "aim": "a touch of romance",
+    "genres": {"romance": 6, "music": 1},
+    "reasons": {"homecoming": "A return home sets the stage for reconnecting with someone."},
+    "keywords": {"falling in love": 6, "first love": 5, "wedding": 4, "soulmates": 4, "homecoming": 2}
+  },
+  "scared": {
+    "change_to": "relaxed",
+    "aim": "a good scare",
+    "reasons": {"isolation": "Isolation adds an extra layer of unease."},
+    "genres": {"horror": 6, "thriller": 4, "mystery": 3},
+    "keywords": {"haunted house": 6, "ghost": 5, "supernatural": 4, "isolation": 3, "nightmare": 4}
+  },
+  "thoughtful": {
+    "change_to": "happy",
+    "aim": "something to think about",
+    "reasons": {"isolation": "A story about isolation invites you to think about human connection."},
+    "genres": {"documentary": 5, "science fiction": 4, "mystery": 3, "drama": 3, "history": 2},
+    "keywords": {"philosophy": 5, "identity": 4, "time travel": 4, "isolation": 3, "memory": 3}
+  }
+}

@@ -1,0 +1,97 @@
+[data-palette] {
+  --ink: #fff9f3;
+  --button-ink: #141021;
+  --hero-ink: var(--color-accent);
+  --panel: color-mix(in srgb, var(--base) 89%, var(--ink) 11%);
+  --stroke: color-mix(in srgb, var(--ink) 21%, transparent);
+  --secondary: color-mix(in srgb, var(--ink) 84%, var(--base));
+  --glass: color-mix(in srgb, var(--base) 76%, transparent);
+  --scrim: linear-gradient(90deg, var(--shade), color-mix(in srgb,var(--shade) 88%,transparent) 28%, transparent 70%),
+    linear-gradient(0deg, #080812a8, transparent 58%);
+}
+[data-palette="matinee"] {
+  color-scheme: light; --button-ink: white; --ink: #251927;
+  --base: #fff0d4; --glow: #ffc28f; --shine: #db582a; --color-accent: #b92d12;
+  --shade: #401c16; --hero-ink: #ffab69;
+  --surface: #fff8eb;
+}
+.paper {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--shine);
+  background: radial-gradient(ellipse 70% 100% at 0% 0%, var(--glow), transparent),
+    radial-gradient(ellipse 70% 85% at 108% 86%, var(--glow), transparent), var(--base);
+}
+.painted { display: flow-root; isolation: isolate; min-height: 100dvh; color: var(--ink); }
+.painted > .paper { position: fixed; z-index: -1; top: 0; }
+.painted:not(.art-only) > .paper::after {
+  content: ''; position: absolute; inset: 0; background: var(--base); opacity: .36;
+}
+
+/* Apply a palette to the existing layout without changing poster tones. */
+.painted .topbar, .painted .site-footer { background: color-mix(in srgb, var(--base) 67%, transparent); backdrop-filter: blur(8px); }
+.painted :is(.main-nav, .footer-line, .footer-line nav, .film-link p, .filters label, .text-neutral-400, .text-stone-300) { color: var(--secondary); }
+.painted :is(.main-nav a:hover, .main-nav .active, .quick-search input, .footer-line .brand) { color: var(--ink); }
+.painted :is(.quick-search, .discovery-tabs button, .discovery-tabs .secondary, .filters input, .filters select, .people) {
+  background: var(--glass); border-color: var(--stroke); color: var(--ink); backdrop-filter: blur(12px);
+}
+.painted :is(.quick-search kbd, .footer-line button, .footer-credits) { border-color: var(--stroke); }
+.painted :is(.primary, .login-link, .user-chip, .discovery-tabs button[aria-pressed=true]) {
+  color: var(--button-ink); background: var(--color-accent); border-color: transparent;
+}
+.painted :is(.primary, .login-link, .user-chip):hover { filter: brightness(1.1); }
+.painted .discovery-tabs button[aria-pressed=true] svg { color: inherit; }
+.painted .discovery-tabs :is(button,.secondary):hover { border-color: var(--color-accent); }
+.painted .film-link h3, .painted .film-link p { text-shadow: 0 1px 6px var(--base), 0 0 12px var(--base); }
+.painted :is(.movie-page, .spotlight, .secondary) { color: #faf9fc; }
+.painted :is(.region option, .filters option) { color: #faf9fc; }
+.painted .spotlight { background: var(--shade); box-shadow: 0 12px 25px #0e00182b; }
+.painted .spotlight::before { background: var(--scrim); }
+.painted .spotlight-label { color: var(--hero-ink); }
+.painted .spotlight-label::before { background: currentColor; }
+.painted .slide-poster[aria-pressed=true] { box-shadow: 0 0 0 2px #121216, 0 0 0 4px var(--hero-ink), 0 8px 22px #000b; }
+.painted .movie-page { --color-accent: var(--hero-ink); --button-ink: #141021; color-scheme: dark; }
+.painted .movie-page .film-link p { color: #d5d5dc; text-shadow: none; }
+.painted .movie-page .film-link h3 { text-shadow: none; }
+.painted .movie-page .text-neutral-400 { color: #d5d5dc; }
+.painted .people { background: var(--panel); }
+.painted .people button:hover { background: var(--stroke); }
+.painted .region select { color: white; }
+
+/* Light surfaces outside the poster-backed movie page. */
+[data-palette="matinee"] {
+  & .auth-page { color: var(--ink); box-shadow: 0 16px 45px #67270915; }
+  & :is(.auth-page, .film-pick, .empty-picks, .taste-save, .people, .mood-switch) {
+    background: var(--surface); border-color: var(--stroke);
+  }
+  & .poster { color: #faf9fc; }
+  & :is(.muted, .taste-controls, .pick-meta, .pick-copy p, .film-search input, .saved-entry .score, .review-text,
+         .profile-tabs button, .account-form label, .auth-page .text-neutral-400, .mood-switch) { color: var(--secondary); }
+  & :is(.review-text, .account-form label, .text-stone-300):where(.movie-page *) { color: #dddde2; }
+  & :is(.subtle, .feedback):not(:where(.movie-page *, .spotlight *)),
+  & :is(.monogram, .pick-more, .upcoming-label, .saved-entry .score svg, .saved-entry .text-amber-300,
+         .picker-grid [aria-pressed=true], .profile-tabs button[aria-pressed=true], .mood-page .eyebrow, #mood-results .text-accent) {
+    color: var(--color-accent);
+  }
+  & :is(.profile-tabs, .profile-reviews article, #mood-results, .monogram) { border-color: var(--stroke); }
+  & :is(.taste-controls select, .film-search, .taste-chips button, .saved-entry .spoiler,
+         .account-form input, .account-form select, .secondary):not(:where(.movie-page *, .spotlight *)) {
+    background: var(--surface); border-color: var(--stroke); color: var(--ink);
+  }
+  & :is(.region, .filters, .taste-controls, .auth-page) option { color: var(--ink); background: var(--surface); }
+  & :is(.quick-search, .film-search, .filters) input::placeholder { color: #715948; }
+  & :is(.film-pick:hover, .taste-chips button:hover, .film-search:focus-within, .taste-controls select:hover,
+         .secondary:hover:not(:where(.movie-page *, .spotlight *))) { border-color: var(--color-accent); }
+  & :is(.taste-chips button[aria-pressed=true], .picker-grid [aria-pressed=true] .pick-icon) {
+    background: var(--color-accent); color: white; border-color: var(--color-accent);
+  }
+  & .picker-grid button:is(:hover, [aria-pressed=true]) .poster { outline-color: var(--color-accent); }
+  & .mood-options button:not([aria-pressed=true]) {
+    background: linear-gradient(color-mix(in srgb, var(--tone) 18%, var(--surface)), var(--surface));
+    border-color: var(--stroke); color: var(--ink);
+  }
+  & .mood-options button:not([aria-pressed=true]) svg { color: color-mix(in srgb, var(--tone) 58%, #241123); }
+  & .mood-options button:hover { border-color: var(--ink); }
+  & .mood-switch button:hover, & .profile-tabs button:hover { color: var(--ink); }
+}
+@media (max-width: 760px) {
+  .painted .spotlight::before { background: linear-gradient(180deg, transparent 23vw, var(--shade) 51vw); }
+}
