@@ -102,14 +102,6 @@ export function MoviePage({ region }: { region: string }) {
   }, [data])
   return (
     <section className="movie-page">
-      {data && <div className="movie-atmosphere" key={data.id} aria-hidden="true">
-        {data.poster.startsWith('demo:') ? <Poster movie={data} priority /> :
-          <img src={data.poster || data.backdrop || undefined} alt="" fetchPriority="high"
-            onError={({ currentTarget }) => {
-              if (data.backdrop && currentTarget.src !== data.backdrop) currentTarget.src = data.backdrop
-              else currentTarget.hidden = true
-            }} />}
-      </div>}
       <div className="wrap catalogue movie-content">
         <Link className="detail-back" to="/">
           <ArrowLeft size={17} /> Discover

@@ -1,4 +1,5 @@
 import { Check, Clock3, Gauge, LockKeyhole, Popcorn, SkipForward } from 'lucide-react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { dateLabel } from '../api/catalogue'
 import { api, useAction, useResource, useUser } from '../api/session'
@@ -36,6 +37,63 @@ function Status({ meter, id }: { meter: Meter; id: number }) {
     : 'Is this movie worth watching? Choose your vote.'}</span>
 }
 
+// Speedometer geometry: half dial, 180° (left, score 0) to 0° (right, score 100).
+const CX = 120, CY = 122, R = 96
+const point = (deg: number, r = R) => {
+  const rad = deg * Math.PI / 180
+  return [CX + r * Math.cos(rad), CY - r * Math.sin(rad)]
+}
+const arc = (from: number, to: number, r = R) => {
+  const [x1, y1] = point(from, r), [x2, y2] = point(to, r)
+  return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`
+}
+const zones: { choice: Choice; from: number; to: number }[] = [
+  { choice: 'skip', from: 180, to: 121.5 },
+  { choice: 'timepass', from: 118.5, to: 61.5 },
+  { choice: 'must_watch', from: 58.5, to: 0 },
+]
+
+function Speedometer({ choices, total }: { choices: Share[]; total: number }) {
+  const count = (c: Choice) => choices.find(item => item.choice === c)?.count ?? 0
+  const score = total ? Math.round((count('must_watch') + count('timepass') * 0.5) / total * 100) : 0
+  // Start at rest (0) and sweep to the score after mount, like a dial on ignition.
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(score))
+    return () => cancelAnimationFrame(frame)
+  }, [score])
+  const zone = score >= 66.7 ? 'must_watch' : score >= 33.3 ? 'timepass' : 'skip'
+  return (
+    <figure className="speedometer" role="img"
+      aria-label={total ? `Watch score ${score} out of 100` : 'No votes yet'}>
+      <svg viewBox="0 0 240 140" aria-hidden>
+        <path className="dial-track" d={arc(180, 0)} />
+        {zones.map(z => <path key={z.choice} className="dial-zone" data-choice={z.choice}
+          data-active={total > 0 && zone === z.choice} d={arc(z.from, z.to)} />)}
+        {Array.from({ length: 21 }, (_, i) => {
+          const deg = 180 - i * 9, major = i % 5 === 0
+          const [x1, y1] = point(deg, R - 15), [x2, y2] = point(deg, R - (major ? 26 : 20))
+          return <line key={i} className={major ? 'dial-tick major' : 'dial-tick'} x1={x1} y1={y1} x2={x2} y2={y2} />
+        })}
+        {[0, 50, 100].map(v => {
+          const [x, y] = point(180 - v * 1.8, R - 38)
+          return <text key={v} className="dial-label" x={x} y={y + 4}>{v}</text>
+        })}
+        <g className="dial-needle" data-choice={total ? zone : undefined}
+          style={{ transform: `rotate(${(shown / 100) * 180 - 90}deg)` }}>
+          <path d={`M ${CX - 4.5} ${CY} L ${CX} ${CY - R + 22} L ${CX + 4.5} ${CY} Z`} />
+        </g>
+        <circle className="dial-hub" cx={CX} cy={CY} r="10" />
+        <circle className="dial-hub-dot" cx={CX} cy={CY} r="3.5" />
+      </svg>
+      <figcaption className="dial-readout">
+        <strong data-choice={total ? zone : undefined}>{total ? score : '–'}</strong>
+        <span>watch score</span>
+      </figcaption>
+    </figure>
+  )
+}
+
 export function WatchMeter({ id, region, demo }: { id: number; region: string; demo: boolean }) {
   const user = useUser()
   const path = 'movies/' + id + '/'
@@ -68,6 +126,7 @@ export function WatchMeter({ id, region, demo }: { id: number; region: string; d
       </div>
       <div className="meter-body">
         <div className="meter-result" aria-live="polite" aria-atomic="true">
+          <Speedometer choices={data.choices} total={data.total_votes} />
           <p className="meter-verdict" data-choice={winner?.choice}>{data.verdict}</p>
           <p className="meter-caption">
             {remaining > 0 ? remaining + (remaining === 1 ? ' more vote' : ' more votes') + ' for a verdict'
@@ -75,10 +134,6 @@ export function WatchMeter({ id, region, demo }: { id: number; region: string; d
           </p>
         </div>
         <div className="meter-breakdown">
-          <div className="meter-strip" aria-hidden>
-            {data.choices.map(item => item.count > 0 &&
-              <div key={item.choice} data-choice={item.choice} style={{ flexGrow: item.count }} />)}
-          </div>
           <div className="meter-choices" role="group" aria-label="Watch-Worthy votes">
             {data.choices.map(item => {
               const Icon = icons[item.choice]
@@ -86,7 +141,8 @@ export function WatchMeter({ id, region, demo }: { id: number; region: string; d
               return (
                 <button type="button" key={item.choice} data-choice={item.choice}
                   aria-label={item.label} aria-pressed={selected} aria-describedby={'share-' + item.choice}
-                  disabled={!data.can_vote || busy} onClick={() => { if (!selected) vote(item.choice) }}>
+                  disabled={!data.can_vote || busy} onClick={() => { if (!selected) vote(item.choice) }}
+                  style={{ '--share': item.percentage + '%' } as CSSProperties}>
                   <span className="meter-option">
                     {selected ? <Check size={17} aria-hidden /> : <Icon size={17} aria-hidden />}
                     {item.label}

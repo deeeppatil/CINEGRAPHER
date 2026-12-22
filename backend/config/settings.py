@@ -11,6 +11,10 @@ load_dotenv(BASE_DIR.parent / ".env")
 
 TMDB_READ_ACCESS_TOKEN = os.getenv("TMDB_READ_ACCESS_TOKEN", "").strip()
 MOVIE_PROVIDER = os.getenv("MOVIE_PROVIDER", "auto")
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+# Optional: pin the OAuth redirect URI; otherwise it is built from the request host.
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
 try:
     METER_MIN_VOTES = int(os.getenv("METER_MIN_VOTES", "5"))
     if METER_MIN_VOTES < 1:

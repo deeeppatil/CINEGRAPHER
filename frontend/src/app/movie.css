@@ -1,20 +1,6 @@
 /* Isolate the poster layer so text, controls and the trailer stay sharp. */
-.movie-page { position: relative; isolation: isolate; background: #090a0e; }
-.movie-atmosphere {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-}
-.movie-atmosphere > img, .movie-atmosphere > .poster {
-  position: absolute; inset: -2%; width: 104%; max-width: none; height: 104%; object-fit: cover;
-  object-position: center 48%; filter: blur(6px) saturate(1.2); opacity: .55;
-}
-.movie-atmosphere > .poster {
-  height: auto; min-height: 104%; top: 48%; transform: translateY(-48%);
-}
-.movie-atmosphere::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(90deg, #08090d75, #08090d88 50%, #08090d59),
-              linear-gradient(180deg, #090a0e40, transparent 36%, #090a0ead);
-}
+.movie-page { position: relative; isolation: isolate; }
+.painted .movie-page { background: transparent; }
 .movie-content { position: relative; max-width: 1440px; padding-block: 28px 74px; }
 .detail-back { display: inline-flex; align-items: center; gap: 9px; font-size: .92rem; color: #f4f4f8; margin-bottom: 28px; }
 .detail-back:hover, .cast a:hover { color: #ff996f; }
@@ -35,11 +21,6 @@
   backdrop-filter: blur(20px); border-radius: 20px; box-shadow: 0 14px 42px #0002;
 }
 .movie-content .meter-heading h2 { font-size: clamp(1.14rem, 1.8vw, 1.48rem); }
-.movie-content .meter-status, .movie-content .meter-share, .movie-content .meter-caption { color: #d1d1db; }
-.movie-content .meter-choices button { background: #ffffff08; }
-.movie-content .meter-choices button[aria-pressed=true], .movie-content .meter-choices button:enabled:hover {
-  background: color-mix(in srgb, var(--vote-color) 13%, transparent);
-}
 .cast { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .cast a {
   display: flex; gap: 15px; align-items: center; overflow-wrap: anywhere; border-radius: 14px;
@@ -70,7 +51,6 @@ body:has(.trailer-player[open]) { overflow: hidden; }
   .detail > .poster { width: min(49vw, 220px); margin: auto; }
   .detail h1 { font-size: clamp(2.3rem, 9vw, 3.25rem); margin-bottom: 13px; }
   .detail dl { font-size: .86rem; }
-  .movie-atmosphere > img { opacity: .62; filter: blur(5px); }
   .movie-content .meter-shell { margin-top: 28px; }
   .cast { gap: 9px; }
   .cast a { gap: 10px; padding: 9px; font-size: .87rem; }

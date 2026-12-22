@@ -41,7 +41,7 @@ def revoke(request):
         LoginSession.objects.filter(pk=token.get("sid"), user_id=token["user_id"]).delete()
 
 
-def issue(user, session=None, status=200):
+def start_session(user, session=None):
     refresh = RefreshToken.for_user(user)
     if session is None:
         session = LoginSession(user=user)
@@ -49,12 +49,21 @@ def issue(user, session=None, status=200):
     session.expires_at = datetime.fromtimestamp(refresh["exp"], tz.utc)
     session.save()
     refresh["sid"] = session.pk
-    response = Response({"access": str(refresh.access_token), "user": s.Profile(user).data}, status=status)
+    return refresh
+
+
+def set_refresh_cookie(response, refresh):
     response.set_cookie(
         COOKIE, str(refresh), path=PATH, httponly=True, secure=not settings.DEBUG,
         samesite="Strict", max_age=int(refresh.lifetime.total_seconds()),
     )
     return response
+
+
+def issue(user, session=None, status=200):
+    refresh = start_session(user, session)
+    response = Response({"access": str(refresh.access_token), "user": s.Profile(user).data}, status=status)
+    return set_refresh_cookie(response, refresh)
 
 
 @method_decorator(never_cache, name="dispatch")

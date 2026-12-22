@@ -65,7 +65,7 @@ function Collection({ tab }: { tab: string }) {
         <article key={movie.id} className="saved-entry">
           <Link to={'/movies/' + movie.id} className="film-link">
             <Poster movie={movie} />
-            <h3 className="mt-3 truncate font-semibold">{movie.title}</h3>
+            <div className="film-copy"><h3>{movie.title}</h3></div>
           </Link>
           <div>
             {tab === 'watched' &&

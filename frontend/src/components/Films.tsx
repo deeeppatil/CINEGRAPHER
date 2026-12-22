@@ -48,7 +48,9 @@ export function Grid({ state, paginate, dates = false, skip }: {
   if (error) return <Notice {...state} />
   if (!data) return (
     <div role="status" aria-label="Loading movies" className="film-grid">
-      {Array.from({ length: 6 }, (_, i) => <div key={i} className="poster motion-safe:animate-pulse" />)}
+      {Array.from({ length: 6 }, (_, i) => <div key={i} className="film-link motion-safe:animate-pulse">
+        <div className="poster" /><div className="film-copy"><p className="film-meta">&nbsp;</p><h3>&nbsp;</h3></div>
+      </div>)}
     </div>
   )
   const movies = data.results.filter(m => m.id !== skip)
@@ -61,11 +63,14 @@ export function Grid({ state, paginate, dates = false, skip }: {
         {movies.map(movie => (
           <Link className="film-link" to={'/movies/' + movie.id} key={movie.id}>
             <Poster movie={movie} />
-            <h3 className="mt-3 truncate font-semibold">{movie.title}</h3>
-            <p className="mt-1 truncate text-sm text-neutral-400">
-              {dates && movie.release_date ? dateLabel(movie.release_date)
-                : [movie.genres[0], localeName(movie.language)].filter(Boolean).join(' · ')}
-            </p>
+            <div className="film-copy">
+              <p className="film-meta">
+                {dates && movie.release_date ? dateLabel(movie.release_date)
+                  : [movie.genres[0], localeName(movie.language),
+                     movie.runtime_minutes && movie.runtime_minutes + ' min'].filter(Boolean).join(' · ')}
+              </p>
+              <h3>{movie.title}</h3>
+            </div>
           </Link>
         ))}
       </div>

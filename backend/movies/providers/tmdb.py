@@ -1,3 +1,4 @@
+import math
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
@@ -14,6 +15,10 @@ from .tmdb_client import Client, TemporaryFailure, TTL_SECONDS
 
 # Bound concurrency across requests within the same application process.
 lookups = ThreadPoolExecutor(max_workers=4)
+
+GRID_PAGE_SIZE = 24  # divisible by every film-grid column count (6, 4, 3, 2)
+TMDB_PAGE_SIZE = 20
+TMDB_MAX_PAGE = 500
 
 
 def image_url(path, size="w500"):
@@ -313,6 +318,41 @@ class TMDBProvider:
         ]
         return Page(result, query.page, more)
 
+    def _grid_page(self, path, page, **params):
+        """Return one page of GRID_PAGE_SIZE results stitched from TMDB's 20-item pages.
+
+        24 fills the last row of the 6/4/3/2-column film grid. Page N starts at raw
+        item 24(N-1). Duplicates (TMDB lists can shift between pages) and items the
+        grid never shows (adult, video) are dropped first, then the page is topped up
+        from the following items so it still holds 24 where enough exist.
+        """
+        first = (page - 1) * GRID_PAGE_SIZE
+        tmdb_page, offset = first // TMDB_PAGE_SIZE + 1, first % TMDB_PAGE_SIZE
+        if tmdb_page > TMDB_MAX_PAGE:
+            return {"results": [], "total_pages": 0}
+        response = self.client.get(path, page=tmdb_page, **params)
+        tmdb_total = min(TMDB_MAX_PAGE, response.get("total_pages", 0))
+        rows, last = list(response.get("results", [])), response.get("results", [])
+        picked, seen = [], set()
+
+        def pick():
+            picked.clear(); seen.clear()
+            for row in rows[offset:]:
+                if row.get("id") not in seen and not row.get("adult") and not row.get("video"):
+                    seen.add(row.get("id")); picked.append(row)
+
+        pick()
+        # A short TMDB page is the last one; only a full page can have a successor.
+        while (len(picked) < GRID_PAGE_SIZE and len(last) >= TMDB_PAGE_SIZE
+               and tmdb_page < tmdb_total and len(rows) < offset + GRID_PAGE_SIZE + TMDB_PAGE_SIZE):
+            tmdb_page += 1
+            last = self.client.get(path, page=tmdb_page, **params).get("results", [])
+            rows += last
+            pick()
+        total = response.get("total_results", tmdb_total * TMDB_PAGE_SIZE)
+        total = min(total, tmdb_total * TMDB_PAGE_SIZE)
+        return {"results": picked[:GRID_PAGE_SIZE], "total_pages": math.ceil(total / GRID_PAGE_SIZE)}
+
     def movies(self, query: Query):
         for value in (query.actor, query.genre):
             if value and not re.fullmatch(r"[1-9][0-9]{0,9}", value):
@@ -320,7 +360,7 @@ class TMDBProvider:
         start, end = query.window()
         if start and end and start > end:
             return Page([], query.page, False)
-        params = {"page": query.page}
+        params = {}
         if query.q:
             path = "search/movie"
             params.update(query=query.q, include_adult="false", region=query.region)
@@ -339,14 +379,14 @@ class TMDBProvider:
                                ("with_original_language", query.language)):
                 if value:
                     params[key] = value
-        return self._movie_page(self.client.get(path, **params), query, path != "discover/movie")
+        return self._movie_page(self._grid_page(path, query.page, **params), query, path != "discover/movie")
 
     def local_movie(self, movie_id):
         return get_object_or_404(Movie, pk=movie_id, provider=self.name)
 
     def similar(self, movie_id, query):
         movie = self.local_movie(movie_id)
-        response = self.client.get(f"movie/{movie.external_id}/similar", page=query.page)
+        response = self._grid_page(f"movie/{movie.external_id}/similar", query.page)
         return self._movie_page(response, query)
 
     def _detail_data(self, movie):

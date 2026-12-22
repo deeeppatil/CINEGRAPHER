@@ -5,10 +5,11 @@ from movies.models import Genre, Movie, Person
 from .base import MoodCandidates, Page, Query
 
 
-def page_of(rows, page, transform):
-    offset = (page - 1) * 20
-    batch = list(rows[offset:offset + 21])
-    return Page([transform(row) for row in batch[:20]], page, len(batch) > 20)
+def page_of(rows, page, transform, size=24):
+    # 24 fills the last row of the 6/4/3/2-column film grid.
+    offset = (page - 1) * size
+    batch = list(rows[offset:offset + size + 1])
+    return Page([transform(row) for row in batch[:size]], page, len(batch) > size)
 
 
 def card(movie, region):
@@ -96,4 +97,4 @@ class DemoProvider:
     def people(self, name, page):
         rows = Person.objects.filter(provider=self.name, name__icontains=name,
                                      credits__job="Actor").distinct().order_by("name")
-        return page_of(rows, page, lambda p: {"id": p.external_id, "name": p.name})
+        return page_of(rows, page, lambda p: {"id": p.external_id, "name": p.name}, size=20)
