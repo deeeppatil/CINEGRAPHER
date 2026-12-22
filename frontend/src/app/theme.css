@@ -31,13 +31,16 @@
 .painted .site-footer {
   --footer-glass: color-mix(in srgb, var(--base) 55%, transparent); --footer-stroke: var(--stroke);
 }
-.painted .site-footer .footer-line button { background: var(--glass); color: var(--ink); }
-.painted :is(.main-nav, .footer-line, .footer-line nav, .film-link p, .filters label, .text-neutral-400, .text-stone-300) { color: var(--secondary); }
-.painted :is(.main-nav a:hover, .main-nav .active, .quick-search input, .footer-line .brand) { color: var(--ink); }
+.painted .site-footer .footer-top { background: var(--glass); color: var(--ink); border-color: var(--stroke); }
+.painted .site-footer :is(.footer-col, .footer-about p, .footer-bottom) { color: var(--secondary); }
+.painted .site-footer :is(.footer-col h2, .footer-about .brand) { color: var(--ink); }
+.painted .footer-bottom { border-color: var(--stroke); }
+.painted :is(.main-nav, .film-link p, .filters label, .text-neutral-400, .text-stone-300) { color: var(--secondary); }
+.painted :is(.main-nav a:hover, .main-nav .active, .quick-search input) { color: var(--ink); }
 .painted :is(.quick-search, .discovery-tabs button, .discovery-tabs .secondary, .filters input, .filters select, .people) {
   background: var(--glass); border-color: var(--stroke); color: var(--ink); backdrop-filter: blur(12px);
 }
-.painted :is(.quick-search kbd, .footer-line button, .footer-credits) { border-color: var(--stroke); }
+.painted .quick-search kbd { border-color: var(--stroke); }
 .painted :is(.primary, .login-link, .user-chip, .discovery-tabs button[aria-pressed=true]) {
   color: var(--button-ink); background: var(--color-accent); border-color: transparent;
 }

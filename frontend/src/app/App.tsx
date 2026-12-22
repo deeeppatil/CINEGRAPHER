@@ -13,11 +13,12 @@ import { Moods } from '../pages/Moods'
 import { restore, updateProfile, useAction, useUser } from '../api/session'
 import { Mark } from '../components/CinemaClub'
 import { Notice } from '../components/Films'
-import tmdb from '../assets/tmdb.svg'
+import { Info } from '../pages/Info'
 
 const pageNames: Record<string, string> = {
   '/': 'Discover', '/browse': 'Browse movies', '/for-you': 'For you', '/moods': 'Mood picks',
   '/favourites': 'Favourites', '/login': 'Log in', '/signup': 'Create an account', '/profile': 'My profile',
+  '/about': 'About us', '/terms': 'Terms of service', '/privacy': 'Privacy policy', '/contact': 'Contact',
 }
 
 function Brand() {
@@ -75,6 +76,10 @@ export function App() {
   const market = useApi<{ demo: boolean; regions: Option[] }>('regions/')
   const location = useLocation()
   const regions = market.data?.regions ?? [{ id: region, name: region }]
+  const query = new URLSearchParams(location.search)
+  const listing = query.get('listing')
+  const profileTab = query.get('tab')
+  const active = (on: boolean) => (on ? 'active' : '')
   useEffect(() => {
     window.scrollTo(0, 0)
     const title = pageNames[location.pathname]
@@ -88,10 +93,14 @@ export function App() {
         <div className="wrap flex flex-wrap items-center">
           <Brand />
           <nav className="main-nav flex gap-6" aria-label="Main navigation">
-            <NavLink to="/">Discover</NavLink>
+            <NavLink to="/" className={() => active(location.pathname === '/' && listing !== 'released')}>Discover</NavLink>
+            <NavLink to="/?listing=released" onClick={() => window.scrollTo(0, 0)}
+              className={() => active(location.pathname === '/' && listing === 'released')}>New releases</NavLink>
             <NavLink to="/browse">Browse</NavLink>
             <NavLink to="/moods">Moods</NavLink>
             <NavLink to="/for-you">For you</NavLink>
+            <NavLink to="/profile?tab=watchlist"
+              className={() => active(location.pathname === '/profile' && (profileTab ?? 'watchlist') === 'watchlist')}>My watchlist</NavLink>
           </nav>
           <SearchBar />
           <label className="region" title="Release region">
@@ -127,6 +136,8 @@ export function App() {
           <Route path="/" element={<Home region={region} demo={market.data?.demo} />} />
           <Route path="/browse" element={<Browse region={region} />} />
           <Route path="/movies/:id" element={<MoviePage region={region} />} />
+          {(['about', 'terms', 'privacy', 'contact'] as const).map(page =>
+            <Route key={page} path={'/' + page} element={<Info page={page} />} />)}
           <Route path="*" element={<section className="wrap py-20">
             <h1 className="mb-4 text-4xl">Page unavailable</h1>
             <Link className="underline" to="/">Return home</Link>
@@ -135,25 +146,47 @@ export function App() {
       </main>
       <footer className="site-footer">
         <div className="wrap">
-          <div className="footer-line">
-            <Brand />
-            <nav aria-label="Explore">
+          <div className="footer-grid">
+            <div className="footer-about">
+              <Brand />
+              <p>Discover films, check release dates for your country and decide what’s worth watching with the community.</p>
+              <button className="footer-top" onClick={() => {
+                window.scrollTo(0, 0)
+                document.querySelector<HTMLElement>('.topbar .brand')?.focus({ preventScroll: true })
+              }}>Back to top <ArrowUp size={16} /></button>
+            </div>
+            <nav aria-label="Explore" className="footer-col">
+              <h2>Explore</h2>
               <Link to="/?listing=released" onClick={() => window.scrollTo(0, 0)}>New releases</Link>
               <Link to="/?listing=upcoming" onClick={() => window.scrollTo(0, 0)}>Coming soon</Link>
-              <Link to="/profile">My watchlist</Link>
+              <Link to="/browse">Browse movies</Link>
+              <Link to="/moods">Mood picks</Link>
             </nav>
-            <button onClick={() => {
-              window.scrollTo(0, 0)
-              document.querySelector<HTMLElement>('.topbar .brand')?.focus({ preventScroll: true })
-            }}>Back to top <ArrowUp size={16} /></button>
+            <nav aria-label="Your library" className="footer-col">
+              <h2>Your library</h2>
+              <Link to="/profile?tab=watchlist">My watchlist</Link>
+              <Link to="/favourites">Favourites</Link>
+              <Link to="/for-you">For you</Link>
+              <Link to="/profile">My profile</Link>
+            </nav>
+            <nav aria-label="Documentation" className="footer-col">
+              <h2>Documentation</h2>
+              <a href="/api/v1/docs/">API reference ↗</a>
+              <a href="/api/v1/schema/">OpenAPI schema ↗</a>
+              <a href="/api/v1/health/">Service status ↗</a>
+            </nav>
+            <nav aria-label="Company" className="footer-col">
+              <h2>Company</h2>
+              <Link to="/about">About us</Link>
+              <Link to="/contact">Contact</Link>
+              <Link to="/terms">Terms of service</Link>
+              <Link to="/privacy">Privacy policy</Link>
+            </nav>
           </div>
-          <div className="footer-line footer-credits">
-            <a href="https://www.themoviedb.org" aria-label="TMDB"><img src={tmdb} width="88" alt="TMDB" /></a>
-            <section aria-label="Credits">
-              <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-              {market.data?.demo && <p>Demo catalogue · Fictional films with release dates for India and the US.</p>}
-            </section>
-            <a href="/api/v1/docs/">API docs ↗</a>
+          <div className="footer-bottom">
+            <p>© {new Date().getFullYear()} Cinegrapher Studios Pvt. Ltd. All rights reserved.</p>
+            {market.data?.demo && <p>Demo catalogue · Fictional films with release dates for India and the US.</p>}
+            <p className="footer-version">Version 1.0.0 · Made with ♥ for film lovers</p>
           </div>
         </div>
       </footer>
