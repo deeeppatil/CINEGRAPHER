@@ -7,10 +7,10 @@ services:
     rootDir: backend
     plan: starter
     healthCheckPath: /api/v1/health/
-    preDeployCommand: python manage.py migrate --noinput
+    preDeployCommand: python -m app.cli migrate
     envVars:
-      - key: DJANGO_SETTINGS_MODULE
-        value: config.production
+      - key: APP_ENV
+        value: production
       - key: DJANGO_DEBUG
         value: "false"
       - key: DJANGO_SECRET_KEY
@@ -35,7 +35,7 @@ services:
     rootDir: backend
     plan: starter
     schedule: "17 * * * *"
-    dockerCommand: sh -ec 'python manage.py expire_catalogue && python manage.py expire_sessions'
+    dockerCommand: sh -ec 'python -m app.cli expire_catalogue && python -m app.cli expire_sessions'
     envVars:
       - key: DATABASE_URL
         fromDatabase:

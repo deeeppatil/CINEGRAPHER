@@ -2,7 +2,7 @@
 
 Cinegrapher helps people decide what to watch and whether a film is worth their time.
 
-Discover movies, compare reviews and check the Watch-Worthy Meter. Save a watchlist, track films you’ve watched and get suggestions based on your mood or viewing history. React talks to Django REST Framework through a versioned API. PostgreSQL stores the catalogue and user relationships. See the [architecture and API](docs/architecture.md) or [deployment instructions](#deployment).
+Discover movies, compare reviews and check the Watch-Worthy Meter. Save a watchlist, track films you’ve watched and get suggestions based on your mood or viewing history. React talks to a FastAPI backend through a versioned API. PostgreSQL stores the catalogue and user relationships. See the [architecture and API](docs/architecture.md) or [deployment instructions](#deployment).
 
 ## Start locally
 
@@ -20,11 +20,11 @@ Use Docker Desktop with Linux containers and Docker Compose. Run commands from t
 
    ```sh
    docker compose up --build -d --wait
-   docker compose exec backend python manage.py seed_demo
-   docker compose exec backend python manage.py seed_meter
+   docker compose exec backend python -m app.cli seed_demo
+   docker compose exec backend python -m app.cli seed_meter
    ```
 
-   PostgreSQL runs on port 5433 on the host. Django applies migrations on startup. Vite proxies requests under `/api` to Django. All published ports bind to the local machine.
+   PostgreSQL runs on port 5433 on the host. The backend creates any missing tables on startup. Vite proxies requests under `/api` to the backend. All published ports bind to the local machine.
 
 3. Open the [preview](http://127.0.0.1:5173/), [Swagger UI](http://127.0.0.1:8000/api/v1/docs/), [OpenAPI schema](http://127.0.0.1:8000/api/v1/schema/?format=json) or [health check](http://127.0.0.1:8000/api/v1/health/).
 
@@ -34,17 +34,17 @@ Use `docker compose logs -f` to inspect services and `docker compose down` to st
 
 ## Environment
 
-Keep `.env` at the project root and out of version control. It is read by Django and Compose. The frontend receives only a development proxy target.
+Keep `.env` at the project root and out of version control. It is read by the backend and Compose. The frontend receives only a development proxy target.
 
 | Variable | Purpose |
 | --- | --- |
-| DJANGO_SECRET_KEY | Required private Django signing key |
+| DJANGO_SECRET_KEY | Required private signing key (the name is kept from the earlier Django backend) |
 | JWT_SIGNING_KEY | Required separate private signing key for API tokens |
 | CSRF_TRUSTED_ORIGINS | Optional comma-separated origins for trusted proxies. The development proxy preserves the original host |
 | DJANGO_DEBUG | Enable only for local development |
 | DJANGO_ALLOWED_HOSTS | Comma-separated hostnames, including the Compose service name `backend` for Vite |
 | POSTGRES_PASSWORD | Local database password used when creating the volume |
-| DATABASE_URL | PostgreSQL connection string. The sample points to the host port. Compose supplies the internal database address to Django |
+| DATABASE_URL | PostgreSQL connection string. The sample points to the host port. Compose supplies the internal database address to the backend |
 | TMDB_READ_ACCESS_TOKEN | Backend-only TMDB API Read Access Token. Leave empty for local demo mode |
 | MOVIE_PROVIDER | `auto` selects TMDB when a token is present and demo when debugging without one. Set `demo` or `tmdb` to force a source |
 | METER_MIN_VOTES | Positive integer, default 5. Run `docker compose up -d --wait` after changing it in `.env` |
@@ -55,9 +55,9 @@ Keep `.env` at the project root and out of version control. It is read by Django
 
 Copy the API Read Access Token from [TMDB account settings](https://www.themoviedb.org/settings/api) into `TMDB_READ_ACCESS_TOKEN` in the root `.env`. Omit the Bearer prefix. Keep the token out of frontend settings and version control. Apply the change with `docker compose up -d --wait`. With debug off, automatic mode requires a token. A provider error returns an error to the UI instead of switching to demo data.
 
-Use the [discovery endpoint](http://127.0.0.1:8000/api/v1/movies/?listing=trending&region=IN) and open a result in the browser to check live data, posters and credits. Video availability varies by film. The browser loads artwork from the image CDN and only opens a YouTube embed on request. API authentication stays on the Django server.
+Use the [discovery endpoint](http://127.0.0.1:8000/api/v1/movies/?listing=trending&region=IN) and open a result in the browser to check live data, posters and credits. Video availability varies by film. The browser loads artwork from the image CDN and only opens a YouTube embed on request. API authentication stays on the backend server.
 
-The backend uses a process-local response cache with a 15-minute ceiling. It respects shorter Cache-Control lifetimes and skips private, no-cache and no-store responses. Normalized movie metadata is refreshed on detail lookup. Compose runs `python manage.py expire_catalogue` at startup and hourly to clear metadata over 24 hours old. Keep this job running when hosting Django elsewhere. It retains identity keys and user activity. Check the [current API terms](https://www.themoviedb.org/api-terms-of-use) before deployment. The current terms page was inaccessible during development, so the retention limit still needs verification.
+The backend uses a process-local response cache with a 15-minute ceiling. It respects shorter Cache-Control lifetimes and skips private, no-cache and no-store responses. Normalized movie metadata is refreshed on detail lookup. Compose runs `python -m app.cli expire_catalogue` at startup and hourly to clear metadata over 24 hours old. Keep this job running when hosting the backend elsewhere. It retains identity keys and user activity. Check the [current API terms](https://www.themoviedb.org/api-terms-of-use) before deployment. The current terms page was inaccessible during development, so the retention limit still needs verification.
 
 The footer credits follow [TMDB's attribution guidance](https://developer.themoviedb.org/docs/faq). This product uses the TMDB API but is not endorsed or certified by TMDB.
 
@@ -65,9 +65,9 @@ The footer credits follow [TMDB's attribution guidance](https://developer.themov
 
 Open [Create account](http://127.0.0.1:5173/signup) or [Log in](http://127.0.0.1:5173/login) using your username and password. The country selector updates your profile when signed in. Open a film and scroll to Ratings & reviews. You can save it to either or both lists, set a 1–10 rating, write a review and mark spoilers. Your profile shows four private collections. Public reviews show your username. A spoiler flag hides the text in the UI until clicked.
 
-To set up a local moderator, run `docker compose exec backend python manage.py createsuperuser`, choose a username, email, two-letter country code and password, then visit [Django admin](http://127.0.0.1:8000/admin/). Reviewers with staff access and change permissions for both reviews and reports can hide a review and resolve a report together. Staff can also dismiss reports, hide reviews or restore them. Edits preserve moderation status.
+To set up a local moderator, run `docker compose exec backend python -m app.cli createsuperuser`, choose a username, email, two-letter country code and password, then visit the [admin](http://127.0.0.1:8000/admin/). Superusers can moderate everything. Other staff keep the review and report permissions they were granted in the earlier Django admin; with change permissions for both, they can hide a review and resolve a report together. Staff can also dismiss reports, hide reviews or restore them. Edits preserve moderation status.
 
-The frontend uses same-origin requests and keeps the five-minute access JWT in memory. Django rotates the seven-day refresh JWT in an HttpOnly, SameSite=Strict cookie scoped to the auth routes. Secure cookies are required when debug is off. Each browser login has a server-side session. Logout invalidates that session immediately. The cleanup service removes expired sessions hourly. For API client instructions see [authentication](docs/architecture.md#authentication).
+The frontend uses same-origin requests and keeps the five-minute access JWT in memory. The backend rotates the seven-day refresh JWT in an HttpOnly, SameSite=Strict cookie scoped to the auth routes. Secure cookies are required when debug is off. Each browser login has a server-side session. Logout invalidates that session immediately. The cleanup service removes expired sessions hourly. For API client instructions see [authentication](docs/architecture.md#authentication).
 
 ## Watch-Worthy Meter
 
@@ -93,31 +93,29 @@ Open [Moods](http://127.0.0.1:5173/moods) and choose Happy, Sad, Excited, Relaxe
 
 Anyone can try mood picks. Signing in removes watched films from your results. Language means original language, available time is an inclusive runtime limit, and era uses the first public release in the selected country. Films missing a runtime or regional date drop out when you apply the corresponding filter. Upcoming films show their local opening date.
 
-Edit [moods.json](backend/recommendations/moods.json) to adjust genre and keyword weights, the target for each mood, and optional explanations. Use lowercase catalogue names and positive integer weights. Higher weights contribute more to the score. Keep each custom reason keyed to a keyword in the same profile.
+Edit [moods.json](backend/app/recommendations/moods.json) to adjust genre and keyword weights, the target for each mood, and optional explanations. Use lowercase catalogue names and positive integer weights. Higher weights contribute more to the score. Keep each custom reason keyed to a keyword in the same profile.
 
 After editing, validate the profiles and reload the backend.
 
 ```sh
-docker compose exec backend python manage.py check
+docker compose exec backend python -m app.cli check
 docker compose restart backend
 ```
 
 ## Checks
 
 ```sh
-docker compose exec backend python manage.py check
-docker compose exec backend python manage.py makemigrations --check --dry-run
-docker compose exec backend python manage.py test
-docker compose exec backend python manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yml
+docker compose exec backend python -m app.cli check
+docker compose exec backend python -m pytest tests -q
 docker compose exec frontend npm run build
 docker compose run --rm --no-deps -T backend python smoke_production.py
 ```
 
-Django creates and removes a separate test database. The local Compose role can create it. The frontend build runs TypeScript checks before bundling. Source edits in `backend/` and `frontend/src/` are mounted into the containers. Rebuild after changing dependencies or the Vite configuration.
+The tests create a separate `cinegrapher_test` database on first run and empty it between tests. The local Compose role can create it. The frontend build runs TypeScript checks before bundling. Source edits in `backend/` and `frontend/src/` are mounted into the containers. Rebuild after changing dependencies or the Vite configuration.
 
-The smoke test runs Gunicorn with disposable signing keys and the demo provider in a temporary container. It checks database connectivity, migration status, HTTPS redirects and HSTS via simulated proxy headers, hashed admin CSS, CSRF, docs and API responses. It requires the local Compose database to be running and migrated.
+The smoke test runs Uvicorn with disposable signing keys and the demo provider in a temporary container. It checks database connectivity, table setup, HTTPS redirects and HSTS via simulated proxy headers, admin CSS, CSRF, docs and API responses. It requires the local Compose database to be running.
 
-For desktop and mobile browser tests, start the local services with the demo provider and refresh the date-relative fixtures using `docker compose exec backend python manage.py seed_demo`. Use Node.js 22.12+ and run the following from `frontend/`.
+For desktop and mobile browser tests, start the local services with the demo provider and refresh the date-relative fixtures using `docker compose exec backend python -m app.cli seed_demo`. Use Node.js 22.12+ and run the following from `frontend/`.
 
 ```sh
 npm ci
@@ -129,12 +127,12 @@ On Windows with Microsoft Edge, skip the Chromium install and run `$env:PLAYWRIG
 
 ## Deployment
 
-The [Render Blueprint](render.yaml) defines a Django web service, managed PostgreSQL 17 and an hourly cleanup job. [Vercel configuration](frontend/vercel.mjs) routes API calls to Render and browser navigation to React. Review the paid Render plans and current [TMDB API terms](https://www.themoviedb.org/api-terms-of-use) before publishing. The hosting resources are created only when you apply the configuration.
+The [Render Blueprint](render.yaml) defines a FastAPI web service, managed PostgreSQL 17 and an hourly cleanup job. [Vercel configuration](frontend/vercel.mjs) routes API calls to Render and browser navigation to React. Review the paid Render plans and current [TMDB API terms](https://www.themoviedb.org/api-terms-of-use) before publishing. The hosting resources are created only when you apply the configuration.
 
 1. Push the project to a repository accessible to both providers. Keep the root `.env` private. Decide on a stable HTTPS frontend origin such as `https://your-app.vercel.app`. Avoid wildcard preview origins.
 2. On Render, create a [Blueprint](https://render.com/docs/blueprint-spec) from the repository root. Review the web, database and cron plans. Set `DJANGO_SECRET_KEY` and `JWT_SIGNING_KEY` to two independent values generated with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Set `TMDB_READ_ACCESS_TOKEN` to your TMDB API read token and `CSRF_TRUSTED_ORIGINS` to the exact frontend origin without a trailing slash. The Blueprint injects the internal `DATABASE_URL` into both services. To use an existing PostgreSQL database, remove the `databases` block and replace both `fromDatabase` mappings with `sync: false`. Set the same private database URL on both services.
-3. Check the migration and startup logs, then open `https://YOUR-API.onrender.com/api/v1/health/`. Expect an HTTP 200 with `{"status":"ok"}`. Render supplies `RENDER_EXTERNAL_HOSTNAME`. For a custom backend hostname, add it to `DJANGO_ALLOWED_HOSTS`. Run `python manage.py createsuperuser` in the Render web shell for moderation. Open `/admin/` directly on Render.
+3. Check the table setup and startup logs, then open `https://YOUR-API.onrender.com/api/v1/health/`. Expect an HTTP 200 with `{"status":"ok"}`. Render supplies `RENDER_EXTERNAL_HOSTNAME`. For a custom backend hostname, add it to `DJANGO_ALLOWED_HOSTS`. Run `python -m app.cli createsuperuser` in the Render web shell for moderation. Open `/admin/` directly on Render.
 4. On Vercel, import the repository, choose `frontend` as the root and Vite as the framework. Set `API_ORIGIN=https://YOUR-API.onrender.com` for the build. Do not append `/api` or a trailing slash. Keep all database, JWT and TMDB credentials on Render. Deploy with the committed lockfile and [programmatic configuration](https://vercel.com/docs/project-configuration/vercel-ts). If Vercel assigns a different domain, update the exact trusted origin on Render. Redeploy Vercel after changing its API origin.
 5. Verify `/api/v1/health/` through Vercel, reload a deep link such as `/moods?mood=happy`, sign up, refresh the page and log out. Confirm that cookies rotate and the session ends. Check a live poster, trailer, regional date, recommendation and vote. Verify the hourly cleanup job succeeds. Do not run demo seeds against the hosted catalogue.
 
-The web service runs migrations before deployment. Its [startup script](backend/start.sh) runs Django deployment checks, collects static files and starts Gunicorn with one threaded worker. The [production settings](backend/config/production.py) assume a trusted HTTPS proxy that overwrites `X-Forwarded-Proto`. HSTS applies to the API host for one year. Django checks W005 and W021 are explicitly silenced because subdomain coverage and preload require a domain owner's decision. Other deployment warnings block startup. Cache and throttle counters are process-local. Configure shared caching before scaling to multiple workers or instances.
+The web service creates any missing tables before deployment. Its [startup script](backend/start.sh) runs the production configuration checks and starts Uvicorn with one worker. Production mode (`APP_ENV=production`) assumes a trusted HTTPS proxy that overwrites `X-Forwarded-Proto`, redirects HTTP to HTTPS and sends HSTS for the API host for one year, without `includeSubDomains` or preload, which need a domain owner's decision. Invalid production settings block startup. Cache and throttle counters are process-local. Configure shared caching before scaling to multiple workers or instances.

@@ -2,5 +2,4 @@
 *.pyc
 .env*
 .venv
-*.sqlite3
-staticfiles
+.pytest_cache

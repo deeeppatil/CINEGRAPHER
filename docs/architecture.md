@@ -6,13 +6,18 @@
 compose.yaml
 .env.example
 backend/
-  config/                  Django settings, routing, health endpoint
-  accounts/                User, favourites, JWT sessions and account endpoints
-  movies/                  Catalogue, credits and seed_demo command
+  app/
+    main.py                FastAPI application, middleware and routing
+    config.py              Settings from the environment
+    models.py              SQLAlchemy models for every table
+    cli.py                 migrate, seed_demo, seed_meter, expire_* and createsuperuser
+    admin.py               Moderation admin (SQLAdmin) at /admin/
+    routers/               Account, Google, movie, community and recommendation endpoints
     providers/             MovieProvider protocol, demo and TMDB implementations
-  community/               Lists, ratings, reviews, moderation and meter
-  recommendations/         Favourites, next-watch ranking and mood recommendations
-    moods.json             Editable mood weights, explanations and target moods
+    community/             Watch-Worthy Meter
+    recommendations/       Next-watch ranking and mood recommendations
+      moods.json           Editable mood weights, explanations and target moods
+  tests/                   pytest suite
 frontend/
   src/
     app/                   React Router and shared layout
@@ -22,13 +27,13 @@ frontend/
 docs/
 ```
 
-Each Django domain app owns its migrations and tests. PostgreSQL uses local primary keys for relationships. The provider and external ID together identify a movie, genre, keyword or person. The backend MovieProvider protocol isolates requests and response mapping. A separate cleanup service expires metadata. The local movie ID remains stable across refreshes.
+The tables and constraints match the schema the earlier Django backend created, so existing databases keep working unchanged; `python -m app.cli migrate` creates only tables that are missing. PostgreSQL uses local primary keys for relationships. The provider and external ID together identify a movie, genre, keyword or person. The backend MovieProvider protocol isolates requests and response mapping. A separate cleanup service expires metadata. The local movie ID remains stable across refreshes.
 
 ## Schema
 
 | Entity | Relationships and data |
 | --- | --- |
-| User | Django user with a unique username, case-insensitive unique email and required two-letter region. Many-to-many favourites for movies and genres |
+| User | User with a unique username, case-insensitive unique email and required two-letter region. Many-to-many favourites for movies and genres |
 | LoginSession | User, current refresh token identifier and expiry. No raw tokens are stored |
 | Movie | Title, language, synopsis, optional positive runtime, artwork paths and refresh timestamp. Many-to-many genres and keywords |
 | MovieRelease | One first public release date per movie and country. Index on country and date |
@@ -42,11 +47,11 @@ Each Django domain app owns its migrations and tests. PostgreSQL uses local prim
 | ReviewReport | Unique user and review pair with reason and open, resolved or dismissed status |
 | MeterVote | Unique user and movie pair with must_watch, timepass or skip |
 
-Django creates join tables for favourites, genres and keywords, including pair uniqueness. A film's first public release in a country includes limited theatrical, theatrical, digital, physical and television releases. Premiere events are excluded. A missing release row means the date is unknown. The detail endpoint stores verified dates across countries. Voting uses the same dates, with unknown dates keeping voting closed.
+Join tables hold favourites, genres and keywords, including pair uniqueness. A film's first public release in a country includes limited theatrical, theatrical, digital, physical and television releases. Premiere events are excluded. A missing release row means the date is unknown. The detail endpoint stores verified dates across countries. Voting uses the same dates, with unknown dates keeping voting closed.
 
 ## HTTP API
 
-All routes below are relative to `/api/v1/`. Phases 1 through 6 are live. The generated OpenAPI schema describes the implemented endpoints. The catalogue, mood picks, meter, community summaries and visible reviews are public. DRF defaults to authenticated access elsewhere, page sizes of 20, and throttles of 120 anonymous or 300 authenticated requests per minute. The health endpoint returns HTTP 503 when the database is unavailable.
+All routes below are relative to `/api/v1/`. Phases 1 through 6 are live. The generated OpenAPI schema describes the implemented endpoints. The catalogue, mood picks, meter, community summaries and visible reviews are public. Other endpoints require authentication. Lists return 20 items per page, and throttles allow 120 anonymous or 300 authenticated requests per minute. The health endpoint returns HTTP 503 when the database is unavailable.
 
 | Phase | Methods | Routes |
 | --- | --- | --- |
@@ -70,7 +75,7 @@ All routes below are relative to `/api/v1/`. Phases 1 through 6 are live. The ge
 1. Call `GET auth/csrf/`. Preserve cookies and send the returned `csrf` value as the `X-CSRFToken` header on each auth POST. The `has_session` flag indicates that the browser supplied a refresh cookie.
 2. Send username, email, password and region to `auth/signup/`, or username and password to `auth/login/`. Use the returned `access` value in the `Authorization: Bearer <access>` header for authenticated API requests. Both operations share a limit of ten requests per minute per IP.
 3. On reload or access expiry, POST to `auth/refresh/` with the cookie and CSRF header. Each successful refresh replaces the previous token identifier inside a locked database transaction. Auth session routes share a limit of 60 requests per minute per IP.
-4. POST to `auth/logout/` with the cookie and CSRF header. Django deletes the session and clears the cookie. Access checks require a live session. Password changes invalidate existing tokens.
+4. POST to `auth/logout/` with the cookie and CSRF header. The backend deletes the session and clears the cookie. Access checks require a live session. Password changes invalidate existing tokens.
 
 Profile collections use `count`, `next`, `previous` and `results`. They contain only the authenticated user's data for the active movie provider. A GET on a film's community endpoint returns rating count and average, plus your list membership, rating and review if signed in. Each user can update their own score and review via PUT, or remove them via DELETE. Reviews accept up to 5,000 characters and report reasons up to 1,000. Hidden reviews are excluded from the public feed. The owner can still edit or delete their hidden review.
 

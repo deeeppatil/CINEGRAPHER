@@ -37,13 +37,13 @@ def verify():
     headers, body = request("/api/v1/health/")
     assert "max-age=" in headers["Strict-Transport-Security"]
     assert json.loads(body) == {"status": "ok"}
-    _, login = request("/admin/login/")
-    stylesheet = re.search(rb'/static/admin/css/base\.[0-9a-f]+\.css', login)
-    assert stylesheet, "Missing hashed admin CSS"
+    _, login = request("/admin/login")
+    stylesheet = re.search(rb'/admin/statics/css/[\w.-]+\.css', login)
+    assert stylesheet, "Missing admin CSS"
     headers, content = request(stylesheet[0].decode())
     assert headers["Content-Type"].startswith("text/css") and content
     request("/api/v1/docs/")
-    _, schema = request("/api/v1/schema/?format=json")
+    _, schema = request("/api/v1/schema/")
     assert "/api/v1/recommendations/mood/" in json.loads(schema)["paths"]
     headers, data = request("/api/v1/auth/csrf/")
     cookie = SimpleCookie(headers["Set-Cookie"])["csrftoken"]
@@ -58,11 +58,11 @@ def verify():
 
 
 def main():
-    env = dict(os.environ, DJANGO_SETTINGS_MODULE="config.production", PORT="8081",
+    env = dict(os.environ, APP_ENV="production", PORT="8081",
                DJANGO_DEBUG="false", RENDER_EXTERNAL_HOSTNAME=HOST, DJANGO_ALLOWED_HOSTS="",
                DJANGO_SECRET_KEY=secrets.token_urlsafe(48), JWT_SIGNING_KEY=secrets.token_urlsafe(48),
                CSRF_TRUSTED_ORIGINS=FRONTEND, MOVIE_PROVIDER="demo", TMDB_READ_ACCESS_TOKEN="")
-    subprocess.run(["python", "manage.py", "migrate", "--check"], env=env, check=True)
+    subprocess.run(["python", "-m", "app.cli", "migrate"], env=env, check=True)
     server = subprocess.Popen(["sh", "start.sh"], env=env)
     try:
         for _ in range(90):
